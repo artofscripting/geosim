@@ -1,0 +1,233 @@
+{
+  "grid": {
+    "width": 721,
+    "height": 361,
+    "lat0": -90,
+    "lon0": -180,
+    "step": 0.5,
+    "registration": "node",
+    "order": "row-major, row = latitude (south to north), col = longitude (west to east)"
+  },
+  "elevation": {
+    "file": "earth-elev.bin",
+    "type": "int16le",
+    "units": "m",
+    "source": "ETOPO1 Global Relief Model (ice surface), NOAA NCEI, via NOAA CoastWatch ERDDAP (etopo180), subsampled to 0.5 deg"
+  },
+  "plates": {
+    "file": "earth-plates.bin",
+    "type": "uint8",
+    "indexInto": "plateTable",
+    "source": "PB2002 (Bird, 2003, G-cubed) via github.com/fraxen/tectonicplates; microplates merged into 16 major plates"
+  },
+  "plateTable": [
+    {
+      "index": 0,
+      "code": "PA",
+      "name": "Pacific",
+      "poleLat": -63.58,
+      "poleLon": 114.7,
+      "omegaDegPerMyr": 0.651,
+      "mergedFrom": [
+        "CL"
+      ],
+      "gridNodes": 40476
+    },
+    {
+      "index": 1,
+      "code": "NA",
+      "name": "North American",
+      "poleLat": -4.85,
+      "poleLon": -80.64,
+      "omegaDegPerMyr": 0.209,
+      "mergedFrom": [
+        "OK"
+      ],
+      "gridNodes": 46515
+    },
+    {
+      "index": 2,
+      "code": "EU",
+      "name": "Eurasian",
+      "poleLat": 48.85,
+      "poleLon": -106.5,
+      "omegaDegPerMyr": 0.223,
+      "mergedFrom": [
+        "SU",
+        "AM",
+        "YA",
+        "ON",
+        "AS",
+        "AT",
+        "BU",
+        "MS"
+      ],
+      "gridNodes": 37659
+    },
+    {
+      "index": 3,
+      "code": "AF",
+      "name": "African (Nubia)",
+      "poleLat": 47.68,
+      "poleLon": -68.44,
+      "omegaDegPerMyr": 0.292,
+      "mergedFrom": [],
+      "gridNodes": 20990
+    },
+    {
+      "index": 4,
+      "code": "SO",
+      "name": "Somali",
+      "poleLat": 49.95,
+      "poleLon": -84.52,
+      "omegaDegPerMyr": 0.339,
+      "mergedFrom": [],
+      "gridNodes": 6579
+    },
+    {
+      "index": 5,
+      "code": "AN",
+      "name": "Antarctic",
+      "poleLat": 65.42,
+      "poleLon": -118.11,
+      "omegaDegPerMyr": 0.25,
+      "mergedFrom": [
+        "SL"
+      ],
+      "gridNodes": 55783
+    },
+    {
+      "index": 6,
+      "code": "AU",
+      "name": "Australian",
+      "poleLat": 33.86,
+      "poleLon": 37.94,
+      "omegaDegPerMyr": 0.632,
+      "mergedFrom": [
+        "TI",
+        "BH",
+        "BS",
+        "MO",
+        "WL",
+        "SB",
+        "SS",
+        "NB",
+        "MN",
+        "NH",
+        "CR",
+        "BR",
+        "FT",
+        "NI",
+        "TO",
+        "KE"
+      ],
+      "gridNodes": 18975
+    },
+    {
+      "index": 7,
+      "code": "IN",
+      "name": "Indian",
+      "poleLat": 50.37,
+      "poleLon": -3.29,
+      "omegaDegPerMyr": 0.544,
+      "mergedFrom": [],
+      "gridNodes": 4183
+    },
+    {
+      "index": 8,
+      "code": "AR",
+      "name": "Arabian",
+      "poleLat": 48.88,
+      "poleLon": -8.49,
+      "omegaDegPerMyr": 0.559,
+      "mergedFrom": [],
+      "gridNodes": 1745
+    },
+    {
+      "index": 9,
+      "code": "SA",
+      "name": "South American",
+      "poleLat": -22.62,
+      "poleLon": -112.83,
+      "omegaDegPerMyr": 0.109,
+      "mergedFrom": [
+        "AP",
+        "ND"
+      ],
+      "gridNodes": 16255
+    },
+    {
+      "index": 10,
+      "code": "NZ",
+      "name": "Nazca",
+      "poleLat": 46.23,
+      "poleLon": -101.06,
+      "omegaDegPerMyr": 0.696,
+      "mergedFrom": [
+        "EA",
+        "JZ",
+        "GP"
+      ],
+      "gridNodes": 5774
+    },
+    {
+      "index": 11,
+      "code": "CO",
+      "name": "Cocos",
+      "poleLat": 26.93,
+      "poleLon": -124.31,
+      "omegaDegPerMyr": 1.198,
+      "mergedFrom": [
+        "RI"
+      ],
+      "gridNodes": 998
+    },
+    {
+      "index": 12,
+      "code": "CA",
+      "name": "Caribbean",
+      "poleLat": 35.2,
+      "poleLon": -92.62,
+      "omegaDegPerMyr": 0.286,
+      "mergedFrom": [
+        "PM"
+      ],
+      "gridNodes": 1084
+    },
+    {
+      "index": 13,
+      "code": "PS",
+      "name": "Philippine Sea",
+      "poleLat": -46.02,
+      "poleLon": -31.36,
+      "omegaDegPerMyr": 0.91,
+      "mergedFrom": [
+        "MA"
+      ],
+      "gridNodes": 2023
+    },
+    {
+      "index": 14,
+      "code": "SC",
+      "name": "Scotia",
+      "poleLat": 22.52,
+      "poleLon": -106.15,
+      "omegaDegPerMyr": 0.146,
+      "mergedFrom": [
+        "SW"
+      ],
+      "gridNodes": 1119
+    },
+    {
+      "index": 15,
+      "code": "JF",
+      "name": "Juan de Fuca",
+      "poleLat": -38.31,
+      "poleLon": 60.04,
+      "omegaDegPerMyr": 0.951,
+      "mergedFrom": [],
+      "gridNodes": 123
+    }
+  ],
+  "kinematics": "Approximate NNR-MORVEL56 angular velocities (Argus et al., 2011). Positive omega = counter-clockwise looking down on the pole from outside the Earth."
+}

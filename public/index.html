@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>GeoSim · Plate tectonics simulator</title>
+  <meta name="description" content="GeoSim: an interactive 3D simulator of Earth's crust. Rigid plates move, collide, subduct, rift, build mountains, erode and age.">
+  <meta name="theme-color" content="#070b14">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/panels.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <div id="app">
+    <!-- ================================================================ top bar -->
+    <header id="topbar">
+      <button type="button" class="icon-btn topbar-toggle" id="btn-toggle-left" aria-controls="left-panel" aria-expanded="false" title="Show controls">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg>
+        <span class="sr-only">Toggle controls panel</span>
+      </button>
+
+      <div class="brand" aria-label="GeoSim">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <defs>
+            <radialGradient id="bm-g" cx="38%" cy="32%" r="75%">
+              <stop offset="0" stop-color="#7dd3fc"/><stop offset=".55" stop-color="#0ea5e9"/><stop offset="1" stop-color="#0c4a6e"/>
+            </radialGradient>
+          </defs>
+          <circle cx="16" cy="16" r="13" fill="url(#bm-g)"/>
+          <path d="M5.5 12.5c4 1.6 6.6.6 9.2-1.8 2.1-2 4.6-3 8.8-1.6M4.2 19.2c3.2-.9 5.6.3 7.6 2.4 1.8 1.9 4.4 3.7 9.4 2.2M18.2 3.6c-1.7 3.3-1.3 6.2.4 9 1.7 2.7 2.1 6.1-.4 9.9" fill="none" stroke="#f59e0b" stroke-width="1.6" stroke-linecap="round"/>
+          <circle cx="16" cy="16" r="13" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
+        </svg>
+        <div class="brand-text">
+          <span class="brand-name">GeoSim</span>
+          <span class="brand-tag">Plate tectonics</span>
+        </div>
+      </div>
+
+      <div class="transport" role="group" aria-label="Simulation playback">
+        <div class="time-block">
+          <output id="time-readout" class="time-readout" aria-live="off" title="Simulated time since the start of this world">
+            <span class="time-value">0.0</span><span class="time-unit">Myr</span>
+          </output>
+          <span class="time-step" id="step-readout">step 0</span>
+        </div>
+        <button type="button" class="icon-btn icon-btn--primary" id="btn-play" aria-pressed="false" title="Play (Space)">
+          <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/></svg>
+          <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5.5" width="3.8" height="13" rx="1" fill="currentColor" stroke="none"/><rect x="13.7" y="5.5" width="3.8" height="13" rx="1" fill="currentColor" stroke="none"/></svg>
+          <span class="sr-only btn-play-label">Play</span>
+        </button>
+        <button type="button" class="icon-btn" id="btn-step" title="Step one time step (.)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6.5v11l8-5.5z" fill="currentColor" stroke="none"/><path d="M17.5 6.5v11"/></svg>
+          <span class="sr-only">Step</span>
+        </button>
+        <label class="speed-control" title="Simulation speed (Myr per second)">
+          <span class="sr-only">Simulation speed</span>
+          <svg class="speed-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 16.5a8 8 0 1 1 15 0"/><path d="M12 13.5l4-4.5"/></svg>
+          <input id="speed-slider" type="range" min="0" max="1000" step="1" value="550" aria-valuetext="8 million years per second">
+          <output id="speed-readout" class="speed-readout">8 Myr/s</output>
+        </label>
+      </div>
+
+      <div class="stat-chips" aria-label="World statistics">
+        <div class="chip" title="Number of plates"><span class="chip-label">Plates</span><span class="chip-value" id="stat-plates">–</span></div>
+        <div class="chip" title="Fraction of the surface above sea level"><span class="chip-label">Land</span><span class="chip-value" id="stat-land">–</span></div>
+        <div class="chip" title="Sea level relative to the initial datum"><span class="chip-label"><span class="chip-long">Sea level</span><span class="chip-short">Sea</span></span><span class="chip-value" id="stat-sea">–</span></div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="icon-btn" id="btn-screenshot" title="Save a screenshot (PNG)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.5"/></svg>
+          <span class="sr-only">Screenshot</span>
+        </button>
+        <button type="button" class="icon-btn" id="btn-help" title="Help, shortcuts and credits (?)" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.7"/><circle cx="12" cy="16.9" r=".6" fill="currentColor"/></svg>
+          <span class="sr-only">Help</span>
+        </button>
+        <button type="button" class="icon-btn topbar-toggle" id="btn-toggle-right" aria-controls="right-panel" aria-expanded="false" title="Show details panel">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M14.5 4.5v15"/></svg>
+          <span class="sr-only">Toggle details panel</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ================================================================ left panel -->
+    <aside id="left-panel" class="side-panel" aria-label="Controls">
+      <div class="panel-scroll">
+        <!-- World -->
+        <section class="panel-section" data-section="world">
+          <h2 class="section-head">
+            <button type="button" class="section-toggle" aria-expanded="true" aria-controls="sec-world">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.7 3.6 5.5 3.6 8.5s-1 5.8-3.6 8.5c-2.6-2.7-3.6-5.5-3.6-8.5s1-5.8 3.6-8.5z"/></svg>
+              <span>World</span>
+              <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
+            </button>
+          </h2>
+          <div class="section-body" id="sec-world">
+            <div class="field">
+              <label class="field-label" for="preset-select">Preset</label>
+              <div class="select-wrap">
+                <select id="preset-select">
+                  <option value="earth">Present-day Earth</option>
+                  <option value="pangaea">Pangaea-style supercontinent</option>
+                  <option value="continents">Scattered continents</option>
+                  <option value="archipelago">Young water world</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="seed-input">Seed</label>
+              <div class="input-row">
+                <input id="seed-input" class="text-input mono" type="number" min="0" max="4294967295" step="1" inputmode="numeric" spellcheck="false">
+                <button type="button" class="icon-btn icon-btn--small" id="btn-seed-random" title="Random seed">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="8.6" cy="8.6" r="1.1" fill="currentColor"/><circle cx="15.4" cy="8.6" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/><circle cx="8.6" cy="15.4" r="1.1" fill="currentColor"/><circle cx="15.4" cy="15.4" r="1.1" fill="currentColor"/></svg>
+                  <span class="sr-only">Random seed</span>
+                </button>
+              </div>
+            </div>
+            <div class="field" data-procedural>
+              <div class="field-row"><label class="field-label" for="plates-input">Plates</label><output class="field-value" for="plates-input" id="plates-value">12</output></div>
+              <input id="plates-input" type="range" min="4" max="30" step="1" value="12">
+            </div>
+            <div class="field" data-procedural>
+              <div class="field-row"><label class="field-label" for="cont-input">Continental crust</label><output class="field-value" for="cont-input" id="cont-value">30 %</output></div>
+              <input id="cont-input" type="range" min="5" max="70" step="1" value="30">
+            </div>
+            <div class="field">
+              <div class="field-row"><label class="field-label" for="hotspots-input">Hotspots</label><output class="field-value" for="hotspots-input" id="hotspots-value">12</output></div>
+              <input id="hotspots-input" type="range" min="0" max="30" step="1" value="12">
+            </div>
+            <div class="field">
+              <span class="field-label" id="level-label">Resolution</span>
+              <div class="segmented" role="radiogroup" aria-labelledby="level-label" id="level-group">
+                <label><input type="radio" name="level" value="5"><span>Low<small>10k</small></span></label>
+                <label><input type="radio" name="level" value="6" checked><span>Medium<small>41k</small></span></label>
+                <label><input type="radio" name="level" value="7"><span>High<small>164k</small></span></label>
+              </div>
+            </div>
+            <p class="field-note" id="preset-note">Relief from ETOPO1 and the 16 major PB2002 plates moving with NNR-MORVEL56 velocities.</p>
+            <button type="button" class="btn btn--primary btn--block" id="btn-generate">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></svg>
+              <span>Generate world</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Simulation -->
+        <section class="panel-section" data-section="simulation">
+          <h2 class="section-head">
+            <button type="button" class="section-toggle" aria-expanded="true" aria-controls="sec-simulation">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3"/><circle cx="12" cy="12" r="5.5"/><path d="M12 9.5V12l1.8 1.3"/></svg>
+              <span>Simulation</span>
+              <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
+            </button>
+          </h2>
+          <div class="section-body" id="sec-simulation">
+            <div class="btn-row">
+              <button type="button" class="btn btn--accent" id="sim-play" aria-pressed="false">
+                <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/></svg>
+                <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5.5" width="3.8" height="13" rx="1" fill="currentColor" stroke="none"/><rect x="13.7" y="5.5" width="3.8" height="13" rx="1" fill="currentColor" stroke="none"/></svg>
+                <span class="sim-play-label">Play</span>
+              </button>
+              <button type="button" class="btn" id="sim-step" title="Advance one time step (.)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6.5v11l8-5.5z" fill="currentColor" stroke="none"/><path d="M17.5 6.5v11"/></svg>
+                <span>Step</span>
+              </button>
+              <button type="button" class="btn" id="sim-step10" title="Advance ten time steps">
+                <span>+10</span>
+              </button>
+            </div>
+            <div class="field">
+              <div class="field-row"><label class="field-label" for="sim-speed">Speed</label><output class="field-value" id="sim-speed-value">8 Myr/s</output></div>
+              <input id="sim-speed" type="range" min="0" max="1000" step="1" value="550">
+            </div>
+            <div class="field">
+              <span class="field-label" id="dt-label">Time step</span>
+              <div class="segmented" role="radiogroup" aria-labelledby="dt-label" id="dt-group">
+                <label><input type="radio" name="dt" value="0.5"><span>0.5 Myr</span></label>
+                <label><input type="radio" name="dt" value="1" checked><span>1 Myr</span></label>
+                <label><input type="radio" name="dt" value="2"><span>2 Myr</span></label>
+              </div>
+            </div>
+            <div class="field">
+              <div class="field-row"><label class="field-label" for="speedscale-input">Plate speed</label><output class="field-value" id="speedscale-value">1.00×</output></div>
+              <input id="speedscale-input" type="range" min="0.25" max="3" step="0.05" value="1">
+            </div>
+            <fieldset class="switch-list">
+              <legend class="field-label">Processes</legend>
+              <label class="switch"><input type="checkbox" role="switch" id="param-erosion" checked><span class="switch-track" aria-hidden="true"></span><span>Erosion &amp; sedimentation</span></label>
+              <label class="switch"><input type="checkbox" role="switch" id="param-hotspots" checked><span class="switch-track" aria-hidden="true"></span><span>Hotspot volcanism</span></label>
+              <label class="switch"><input type="checkbox" role="switch" id="param-rifting" checked><span class="switch-track" aria-hidden="true"></span><span>Spontaneous rifting</span></label>
+              <label class="switch"><input type="checkbox" role="switch" id="param-suturing" checked><span class="switch-track" aria-hidden="true"></span><span>Suturing</span></label>
+              <label class="switch"><input type="checkbox" role="switch" id="param-dynamics" checked><span class="switch-track" aria-hidden="true"></span><span>Plate dynamics</span></label>
+              <label class="switch"><input type="checkbox" role="switch" id="param-eustasy" checked><span class="switch-track" aria-hidden="true"></span><span>Eustatic sea level</span></label>
+            </fieldset>
+            <div class="field">
+              <div class="field-row"><label class="field-label" for="sealevel-input">Sea-level offset</label><output class="field-value" id="sealevel-value">0 m</output></div>
+              <input id="sealevel-input" type="range" min="-2000" max="2000" step="50" value="0">
+            </div>
+          </div>
+        </section>
+
+        <!-- View -->
+        <section class="panel-section" data-section="view">
+          <h2 class="section-head">
+            <button type="button" class="section-toggle" aria-expanded="true" aria-controls="sec-view">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.8 12s3.4-6.5 9.2-6.5 9.2 6.5 9.2 6.5-3.4 6.5-9.2 6.5S2.8 12 2.8 12z"/><circle cx="12" cy="12" r="2.8"/></svg>
+              <span>View</span>
+              <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
+            </button>
+          </h2>
+          <div class="section-body" id="sec-view">
+            <span class="field-label" id="mode-label">Mode</span>
+            <div class="mode-grid" role="radiogroup" aria-labelledby="mode-label" id="view-modes">
+              <button type="button" role="radio" data-mode="terrain" aria-checked="true"><i class="mode-swatch" style="--sw: linear-gradient(135deg,#2c6a30,#dcc28e 55%,#2770ad 56%)"></i><span>Terrain</span><kbd>1</kbd></button>
+              <button type="button" role="radio" data-mode="elevation" aria-checked="false"><i class="mode-swatch" style="--sw: linear-gradient(135deg,#10306a,#5799cd 45%,#5f9654 52%,#c9a066 75%,#fff)"></i><span>Elevation</span><kbd>2</kbd></button>
+              <button type="button" role="radio" data-mode="plates" aria-checked="false"><i class="mode-swatch" style="--sw: conic-gradient(#f48687 0 25%,#5ac485 0 50%,#58b3fa 0 75%,#df89cc 0)"></i><span>Plates</span><kbd>3</kbd></button>
+              <button type="button" role="radio" data-mode="age" aria-checked="false"><i class="mode-swatch" style="--sw: linear-gradient(135deg,#d7263d,#fdd94e 35%,#2bb3a1 60%,#7a3d9a)"></i><span>Crust age</span><kbd>4</kbd></button>
+              <button type="button" role="radio" data-mode="crust" aria-checked="false"><i class="mode-swatch" style="--sw: linear-gradient(135deg,#2f5486 0 40%,#e0953f 40% 60%,#a98d66 60% 85%,#c8385a 85%)"></i><span>Crust type</span><kbd>5</kbd></button>
+              <button type="button" role="radio" data-mode="thickness" aria-checked="false"><i class="mode-swatch" style="--sw: linear-gradient(135deg,#440154,#31688e 40%,#35b779 70%,#fde725)"></i><span>Thickness</span><kbd>6</kbd></button>
+              <button type="button" role="radio" data-mode="magnetic" aria-checked="false"><i class="mode-swatch" style="--sw: repeating-linear-gradient(90deg,#1d222b 0 3px,#ebe6da 3px 6px)"></i><span>Magnetic</span><kbd>7</kbd></button>
+              <button type="button" role="radio" data-mode="activity" aria-checked="false"><i class="mode-swatch" style="--sw: radial-gradient(circle at 35% 40%,#fb923c,transparent 40%),radial-gradient(circle at 70% 65%,#22d3ee,transparent 35%),#1b2130"></i><span>Activity</span><kbd>8</kbd></button>
+              <button type="button" role="radio" data-mode="speed" aria-checked="false"><i class="mode-swatch" style="--sw: linear-gradient(135deg,#0d0887,#8b0aa5 35%,#db5c68 65%,#f0f921)"></i><span>Plate speed</span><kbd>9</kbd></button>
+            </div>
+            <fieldset class="switch-list switch-list--grid">
+              <legend class="field-label">Overlays</legend>
+              <label class="switch"><input type="checkbox" role="switch" id="ov-boundaries" checked><span class="switch-track" aria-hidden="true"></span><span>Boundaries</span></label>
+              <label class="switch"><input type="checkbox" role="switch" id="ov-arrows"><span class="switch-track" aria-hidden="true"></span><span>Velocity</span></label>
+              <label class="switch"><input type="checkbox" role="switch" id="ov-hotspots"><span class="switch-track" aria-hidden="true"></span><span>Hotspots</span></label>
+              <label class="switch"><input type="checkbox" role="switch" id="ov-graticule"><span class="switch-track" aria-hidden="true"></span><span>Graticule</span></label>
+              <label class="switch"><input type="checkbox" role="switch" id="ov-water" checked><span class="switch-track" aria-hidden="true"></span><span>Water</span></label>
+              <label class="switch"><input type="checkbox" role="switch" id="ov-atmosphere" checked><span class="switch-track" aria-hidden="true"></span><span>Atmosphere</span></label>
+              <label class="switch"><input type="checkbox" role="switch" id="ov-stars" checked><span class="switch-track" aria-hidden="true"></span><span>Stars</span></label>
+              <label class="switch"><input type="checkbox" role="switch" id="ov-autorotate"><span class="switch-track" aria-hidden="true"></span><span>Auto-rotate</span></label>
+            </fieldset>
+            <div class="field">
+              <div class="field-row"><label class="field-label" for="exaggeration-input">Relief exaggeration</label><output class="field-value" id="exaggeration-value">20×</output></div>
+              <input id="exaggeration-input" type="range" min="0" max="80" step="1" value="20">
+            </div>
+            <div class="field">
+              <div class="field-row"><label class="field-label" for="water-opacity-input">Water opacity</label><output class="field-value" id="water-opacity-value">85 %</output></div>
+              <input id="water-opacity-input" type="range" min="0" max="100" step="1" value="85">
+            </div>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- ================================================================ viewport -->
+    <main id="viewport" aria-label="Globe view">
+      <canvas id="globe-canvas" tabindex="0" aria-label="Interactive globe. Drag to rotate, scroll to zoom. Press ? for keyboard shortcuts."></canvas>
+      <div class="globe-labels" id="globe-labels" aria-hidden="true"></div>
+
+      <div id="toolbar" role="toolbar" aria-label="Tools" aria-orientation="vertical">
+        <button type="button" class="tool-btn" data-tool="inspect" aria-pressed="true" title="Inspect (I): hover for details, click to pin">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5l5.2 14 2.1-5.9 5.9-2.1z"/><path d="M13.2 13.2l5.3 5.3"/></svg>
+          <span class="tool-key" aria-hidden="true">I</span><span class="sr-only">Inspect</span>
+        </button>
+        <button type="button" class="tool-btn" data-tool="section" aria-pressed="false" title="Cross-section (C): click point A, then B">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 15.5c2.2-4 4.2-6 6-6s3 2.8 5 2.8 3.5-3.3 6-3.3"/><path d="M3.5 19.5h17"/><circle cx="3.8" cy="15.4" r="1.3" fill="currentColor"/><circle cx="20.3" cy="9" r="1.3" fill="currentColor"/></svg>
+          <span class="tool-key" aria-hidden="true">C</span><span class="sr-only">Cross-section</span>
+        </button>
+        <button type="button" class="tool-btn" data-tool="rift" aria-pressed="false" title="Rift (R): click A then B to split a plate">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l-1.8 4.2 2.6 2.4-2.9 3.6 2.4 2.8L10.6 21"/><path d="M7.5 7.5L3.5 12l4 4.5M16.5 7.5l4 4.5-4 4.5"/></svg>
+          <span class="tool-key" aria-hidden="true">R</span><span class="sr-only">Rift</span>
+        </button>
+        <button type="button" class="tool-btn" data-tool="hotspot" aria-pressed="false" title="Hotspot (H): click to add, Shift+click to remove">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-3.6 0-6-2.4-6-5.6 0-3.3 2.6-4.9 3.3-8.4 1.8 1.2 2.5 3 2.5 4.6 1-.8 1.7-2.2 1.7-4.1 2.8 1.9 4.5 4.6 4.5 7.9 0 3.2-2.4 5.6-6 5.6z"/><path d="M12 21c-1.5 0-2.5-1-2.5-2.4 0-1.5 1.3-2.2 2.5-3.8 1.2 1.6 2.5 2.3 2.5 3.8 0 1.4-1 2.4-2.5 2.4z"/></svg>
+          <span class="tool-key" aria-hidden="true">H</span><span class="sr-only">Hotspot</span>
+        </button>
+        <span class="toolbar-sep" role="separator"></span>
+        <button type="button" class="tool-btn tool-btn--plain" data-action="zoom-in" title="Zoom in">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg><span class="sr-only">Zoom in</span>
+        </button>
+        <button type="button" class="tool-btn tool-btn--plain" data-action="zoom-out" title="Zoom out">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg><span class="sr-only">Zoom out</span>
+        </button>
+        <button type="button" class="tool-btn tool-btn--plain" data-action="reset-view" title="Reset view">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 11L12 4.5l7.5 6.5"/><path d="M6.5 9.5v9h11v-9"/></svg><span class="sr-only">Reset view</span>
+        </button>
+      </div>
+
+      <div id="tool-hint" class="tool-hint" role="status" aria-live="polite" hidden></div>
+      <div id="legend" class="legend" aria-label="Legend"></div>
+      <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+
+      <div id="loading" class="loading" role="progressbar" aria-label="Building world" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="loading-card">
+          <div class="loading-orb" aria-hidden="true"><span></span></div>
+          <div class="loading-title">Building world</div>
+          <div class="loading-phase" id="loading-phase">Starting…</div>
+          <div class="loading-bar"><span id="loading-bar-fill"></span></div>
+        </div>
+      </div>
+
+      <div id="toast" class="toast-stack" role="status" aria-live="polite"></div>
+      <div id="fatal" class="fatal" hidden></div>
+    </main>
+
+    <!-- ================================================================ right panel -->
+    <aside id="right-panel" class="side-panel" aria-label="Details">
+      <section class="rp-section rp-inspector" aria-labelledby="rp-inspector-title">
+        <h2 class="rp-head" id="rp-inspector-title">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10.5" r="3"/><path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/></svg>
+          <span>Inspector</span>
+        </h2>
+        <div id="inspector-card" class="inspector-card"></div>
+      </section>
+      <section class="rp-section rp-plates" aria-labelledby="rp-plates-title">
+        <h2 class="rp-head" id="rp-plates-title">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5l6-4 5 3 6-2.5v10l-6 4-5-3-6 2.5z"/><path d="M9.5 4.5v11M14.5 7.5v11"/></svg>
+          <span>Plates</span><span class="rp-count" id="plate-count"></span>
+        </h2>
+        <div id="plate-table" class="rp-body"></div>
+      </section>
+      <section class="rp-section rp-events" aria-labelledby="rp-events-title">
+        <h2 class="rp-head" id="rp-events-title">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14M5 10h14M5 14.5h9M5 19h6"/></svg>
+          <span>Event log</span>
+        </h2>
+        <div id="event-log" class="rp-body"></div>
+      </section>
+    </aside>
+
+    <!-- ================================================================ bottom drawer -->
+    <section id="bottom-drawer" class="drawer" aria-label="Analysis">
+      <div class="drawer-handle" id="drawer-handle" role="separator" aria-orientation="horizontal" aria-label="Resize analysis drawer" tabindex="0"></div>
+      <div class="drawer-bar">
+        <div class="drawer-tabs" role="tablist" aria-label="Analysis views">
+          <button type="button" role="tab" id="tab-section" aria-selected="true" aria-controls="cross-section-panel" data-tab="section">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 15.5c2.2-4 4.2-6 6-6s3 2.8 5 2.8 3.5-3.3 6-3.3"/><path d="M3.5 19.5h17"/></svg>
+            Cross-section
+          </button>
+          <button type="button" role="tab" id="tab-charts" aria-selected="false" aria-controls="charts-panel" data-tab="charts" tabindex="-1">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16"/><path d="M5.5 15l4-4.5 3.5 3 5.5-7"/></svg>
+            Charts
+          </button>
+        </div>
+        <button type="button" class="icon-btn icon-btn--small drawer-toggle" id="drawer-toggle" aria-expanded="false" aria-controls="drawer-body" title="Expand analysis drawer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14l5-5 5 5"/></svg>
+          <span class="sr-only">Toggle analysis drawer</span>
+        </button>
+      </div>
+      <div class="drawer-body" id="drawer-body">
+        <div id="cross-section-panel" class="drawer-panel" role="tabpanel" aria-labelledby="tab-section"></div>
+        <div id="charts-panel" class="drawer-panel" role="tabpanel" aria-labelledby="tab-charts" hidden></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================================================================ help -->
+  <dialog id="help-dialog" class="help-dialog" aria-labelledby="help-title">
+    <form method="dialog" class="help-close-form">
+      <button type="submit" class="icon-btn" aria-label="Close help" title="Close (Esc)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>
+      </button>
+    </form>
+    <h2 id="help-title">GeoSim</h2>
+    <p class="help-lede">A simulator of Earth's crust. Rigid plates rotate about Euler poles; where they overlap the denser plate subducts or continents collide, gaps fill with new oceanic crust, and erosion, sedimentation, hotspots and isostasy shape the relief.</p>
+    <div class="help-grid">
+      <section>
+        <h3>Keyboard</h3>
+        <dl class="keys">
+          <dt><kbd>Space</kbd></dt><dd>Play / pause</dd>
+          <dt><kbd>.</kbd></dt><dd>Single step</dd>
+          <dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>View modes</dd>
+          <dt><kbd>I</kbd></dt><dd>Inspect: hover for details, click to pin</dd>
+          <dt><kbd>C</kbd></dt><dd>Cross-section: click A, then B</dd>
+          <dt><kbd>R</kbd></dt><dd>Rift: click A, then B, then confirm</dd>
+          <dt><kbd>H</kbd></dt><dd>Hotspot: click to add, <kbd>Shift</kbd>+click to remove</dd>
+          <dt><kbd>F</kbd></dt><dd>Fly to the pinned location</dd>
+          <dt><kbd>Esc</kbd></dt><dd>Cancel the current tool action</dd>
+          <dt><kbd>?</kbd></dt><dd>This help</dd>
+        </dl>
+        <h3>Navigation</h3>
+        <dl class="keys">
+          <dt>Drag</dt><dd>Rotate the globe</dd>
+          <dt>Wheel / pinch</dt><dd>Zoom</dd>
+          <dt><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Rotate (globe focused; <kbd>Shift</kbd> for larger steps)</dd>
+          <dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>Zoom (globe focused)</dd>
+        </dl>
+      </section>
+      <section>
+        <h3>Model notes</h3>
+        <ul class="notes">
+          <li>Each plate keeps its crust in its own rotating frame, so plates move rigidly without numerical smearing.</li>
+          <li>Elevation follows Airy isostasy from crustal thickness and composition; the seafloor deepens with age (GDH1 cooling model).</li>
+          <li>Oceanic crust subducts beneath younger or continental crust, feeding volcanic arcs; continents collide, thicken and eventually suture.</li>
+          <li>Large plates rift spontaneously; spreading ridges create new crust that records magnetic reversals.</li>
+          <li>Sea level follows a conserved ocean volume. Biomes use a simple latitude, altitude and coast-distance climate model.</li>
+          <li>Vertical relief is exaggerated on the globe (adjustable in View).</li>
+        </ul>
+        <h3>Data credits</h3>
+        <ul class="credits">
+          <li><strong>ETOPO1</strong> global relief, NOAA National Centers for Environmental Information.</li>
+          <li><strong>PB2002</strong> plate boundaries, Bird (2003), <em>G-cubed</em>.</li>
+          <li><strong>NNR-MORVEL56</strong> plate angular velocities, Argus, Gordon &amp; DeMets (2011).</li>
+          <li><strong>GDH1</strong> seafloor depth–age relation, Stein &amp; Stein (1992).</li>
+          <li>Rendering with three.js.</li>
+        </ul>
+        <p class="help-attrib" id="help-attribution"></p>
+      </section>
+    </div>
+  </dialog>
+
+  <noscript><div class="noscript">GeoSim needs JavaScript and a WebGL-capable browser.</div></noscript>
+</body>
+</html>

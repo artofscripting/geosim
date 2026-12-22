@@ -1,0 +1,21 @@
+{
+  "name": "geosim",
+  "version": "1.0.0",
+  "description": "3D plate-tectonics crust simulator on a globe",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test \"test/*.test.mjs\"",
+    "bench": "node scripts/bench-sim.mjs",
+    "snapshots": "node scripts/render-snapshots.mjs",
+    "prepare-data": "node scripts/prepare-earth-data.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "three": "^0.187.0"
+  }
+}

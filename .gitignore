@@ -1,0 +1,4 @@
+node_modules/
+data-raw/
+_site/
+*.log

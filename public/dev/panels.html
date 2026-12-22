@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GeoSim · panels harness</title>
+  <link rel="stylesheet" href="../css/panels.css">
+  <style>
+    /* Theme variables of SPEC §5.2 (in the app they come from style.css). */
+    :root {
+      --bg: #070b14;
+      --panel: rgba(13, 19, 33, .86);
+      --panel-solid: #0d1321;
+      --border: rgba(148, 163, 184, .16);
+      --text: #e2e8f0;
+      --text-dim: #94a3b8;
+      --text-faint: #64748b;
+      --accent: #38bdf8;
+      --accent-2: #f59e0b;
+      --danger: #f87171;
+      --ok: #34d399;
+      --convergent: #f43f5e;
+      --divergent: #22d3ee;
+      --transform: #a3e635;
+      --radius: 10px;
+      --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+      color-scheme: dark;
+    }
+    html, body { height: 100%; margin: 0; }
+    body {
+      background: radial-gradient(ellipse at 40% 30%, #0f1a30 0%, var(--bg) 70%);
+      color: var(--text);
+      font: 13px/1.4 var(--font-ui);
+    }
+    #app {
+      box-sizing: border-box;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      grid-template-rows: auto minmax(0, 1fr) 300px;
+      gap: 10px;
+      height: 100vh;
+      padding: 10px;
+    }
+    #bar {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 10px;
+    }
+    #bar .group { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+    #bar .brand { font-weight: 700; letter-spacing: .02em; margin-right: 6px; }
+    #bar .mono { font-family: var(--font-mono); color: var(--text-dim); font-size: 12px; }
+    #bar .status {
+      display: flex;
+      gap: 18px;
+      flex: 1 0 100%;
+      height: 16px;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    button {
+      padding: 3px 9px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--panel-solid);
+      color: var(--text-dim);
+      font: 500 12px var(--font-ui);
+      cursor: pointer;
+    }
+    button:hover, button[aria-pressed="true"] { color: var(--text); border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
+    label { color: var(--text-dim); font-size: 12px; display: inline-flex; align-items: center; gap: 4px; }
+    .card {
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--panel);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      overflow: hidden;
+    }
+    .card[hidden] { display: none; }
+    .card > h2 {
+      margin: 0;
+      padding: 8px 12px 0;
+      color: var(--text-faint);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+    .card > .host { flex: 1 1 0; min-height: 0; }
+    #side { grid-column: 2; grid-row: 2 / 4; }
+    #side .plates { flex: 0 0 44%; }
+    #xs-card { grid-column: 1; grid-row: 2; }
+    #charts-card { grid-column: 1; grid-row: 3; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="bar">
+      <span class="brand">GeoSim panels</span>
+      <div class="group">
+        <button id="play" type="button">Play</button>
+        <button id="step" type="button">Step</button>
+        <label>speed <input id="speed" type="range" min="1" max="20" value="2"></label>
+        <button id="reset" type="button">Reset time</button>
+        <button id="level4" type="button">Toggle grid level 4/5</button>
+      </div>
+      <div class="group" id="paths"></div>
+      <button id="clear-path" type="button">Clear path</button>
+      <div class="group">
+        <button id="burst" type="button">Burst 60 events</button>
+        <button id="clear-log" type="button">Clear log</button>
+        <button id="select-pacific" type="button">Toggle select plate 1</button>
+        <label><input id="detach" type="checkbox"> recycle immediately</label>
+        <label><input id="show-xs" type="checkbox" checked> section</label>
+        <label><input id="show-charts" type="checkbox" checked> charts</label>
+      </div>
+      <div class="status">
+        <span class="mono" id="time">—</span>
+        <span class="mono" id="status">Cross-section hover: —</span>
+        <span class="mono" id="hover">Plate hover: —</span>
+      </div>
+    </div>
+    <section class="card" id="xs-card"><div class="host" id="cross-section-panel"></div></section>
+    <aside class="card" id="side">
+      <h2>Plates</h2>
+      <div class="host plates" id="plate-table"></div>
+      <h2>Events</h2>
+      <div class="host" id="event-log"></div>
+    </aside>
+    <section class="card" id="charts-card"><div class="host" id="charts-panel"></div></section>
+  </div>
+  <script type="module" src="./panels-demo.js"></script>
+</body>
+</html>
